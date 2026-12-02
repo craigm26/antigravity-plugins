@@ -12,14 +12,26 @@
     {
       "name": "graft-robotics",
       "displayName": "Graft Robotics",
-      "version": "0.5.0",
+      "version": "0.6.1",
       "category": "Robotics & Physical AI",
-      "description": "Graft Robotics v0.5.0 deterministic ROS 2 pre-flight boundary, ISO 10218:2025 / EU 2023/1230 compliance suite, and interactive Workbench MCP App. Includes 19 MCP tools, 7 playbooks, 4 fail-closed form elicitations, 5 live resources, PreToolUse hooks, 6-client Agent Connect, opt-in Fleet Vault status, 6-family Hand HAL, and Rust graft-core + MuJoCo 4.0.1 physics.",
-      "source": "./plugins/graft-robotics",
+      "description": "Graft Robotics' robot-gate for Claude Code: pre-flight checks on proposed moves, signed ROBOT.md cells, change records and offline evidence packs, with the Workbench as an MCP App. Software checks only (no PL/SIL); a hardwired ISO 13850 E-stop is still required. Maintained in craigm26/robot-gate.",
+      "source": {
+        "source": "github",
+        "repo": "craigm26/robot-gate"
+      },
       "logo": "plugins/graft-robotics/assets/logo.svg",
       "homepage": "https://graftrobotics.ai",
-      "mcpApps": ["Graft Robotics Workbench (ui://graft-robotics/workbench.html, aux_pane, global, Claude MCP App)"],
-      "capabilities": ["mcp_app", "elicitations", "prompts_playbooks", "resources", "slash_commands", "pre_tool_use_hooks"],
+      "mcpApps": [
+        "Graft Robotics Workbench (ui://graft-robotics/workbench.html, aux_pane, global, Claude MCP App)"
+      ],
+      "capabilities": [
+        "mcp_app",
+        "elicitations",
+        "prompts_playbooks",
+        "resources",
+        "slash_commands",
+        "pre_tool_use_hooks"
+      ],
       "tools": [
         "open_graft_workbench",
         "graft_world_model_status",
@@ -58,7 +70,9 @@
       "source": "./plugins/robot-md",
       "logo": "plugins/robot-md/assets/logo.svg",
       "homepage": "https://craigmerry.com/#demos",
-      "mcpApps": ["Robot-MD Console (aux_pane, global)"],
+      "mcpApps": [
+        "Robot-MD Console (aux_pane, global)"
+      ],
       "tools": [
         "open_robot_console",
         "robot_doctor",
@@ -81,7 +95,9 @@
       "source": "./plugins/graftfork",
       "logo": "plugins/graftfork/assets/logo.svg",
       "homepage": "https://graftfork.com",
-      "mcpApps": ["GraftFork Inspector (aux_pane, global)"],
+      "mcpApps": [
+        "GraftFork Inspector (aux_pane, global)"
+      ],
       "tools": [
         "open_graftfork_inspector",
         "graft_inspect_local_repo",
