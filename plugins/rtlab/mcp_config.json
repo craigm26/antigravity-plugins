@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "workbench": {
+      "command": "python3",
+      "args": ["${PLUGIN_ROOT}/server/server.py"],
+      "env": {
+        "RTLAB_DATA_DIR": "${PLUGIN_DATA}"
+      }
+    }
+  }
+}

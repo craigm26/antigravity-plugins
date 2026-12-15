@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="RT Lab Meissner flux expulsion emblem">
+  <defs>
+    <linearGradient id="rtlab-bg" x1="14" y1="14" x2="114" y2="114" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#111b36"/>
+      <stop offset="100%" stop-color="#090e1c"/>
+    </linearGradient>
+    <radialGradient id="rtlab-halo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#4f6df5" stop-opacity="0.45"/>
+      <stop offset="65%" stop-color="#2231b4" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#2231b4" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="rtlab-sphere" cx="38%" cy="34%" r="68%">
+      <stop offset="0%" stop-color="#a5c8ff"/>
+      <stop offset="32%" stop-color="#4f6df5"/>
+      <stop offset="72%" stop-color="#2231b4"/>
+      <stop offset="100%" stop-color="#121a66"/>
+    </radialGradient>
+    <clipPath id="rtlab-clip">
+      <rect x="13" y="13" width="102" height="102" rx="24"/>
+    </clipPath>
+  </defs>
+
+  <!-- Rounded dark container with ~10% outer transparent margin for crisp light & dark contrast -->
+  <rect x="13" y="13" width="102" height="102" rx="24" fill="url(#rtlab-bg)" stroke="#4f6df5" stroke-width="3"/>
+
+  <g clip-path="url(#rtlab-clip)">
+    <!-- Soft cobalt exclusion halo -->
+    <circle cx="64" cy="64" r="38" fill="url(#rtlab-halo)"/>
+
+    <!-- Meissner dipole field lines curving cleanly around the superconducting sphere -->
+    <g fill="none" stroke-linecap="round">
+      <!-- Outer field lines -->
+      <path d="M18 33 C 38 33, 47 23, 64 23 C 81 23, 90 33, 110 33" stroke="#60a5fa" stroke-width="2.6" opacity="0.72"/>
+      <path d="M18 95 C 38 95, 47 105, 64 105 C 81 105, 90 95, 110 95" stroke="#60a5fa" stroke-width="2.6" opacity="0.72"/>
+
+      <!-- Middle field lines -->
+      <path d="M18 47 C 37 47, 45 31, 64 31 C 83 31, 91 47, 110 47" stroke="#93c5fd" stroke-width="3.2" opacity="0.92"/>
+      <path d="M18 81 C 37 81, 45 97, 64 97 C 83 97, 91 81, 110 81" stroke="#93c5fd" stroke-width="3.2" opacity="0.92"/>
+
+      <!-- Innermost expelled flux lines skimming the Meissner cavity -->
+      <path d="M18 59 C 34 59, 41 39, 64 39 C 87 39, 94 59, 110 59" stroke="#e0f2fe" stroke-width="3.6"/>
+      <path d="M18 69 C 34 69, 41 89, 64 89 C 87 89, 94 69, 110 69" stroke="#e0f2fe" stroke-width="3.6"/>
+    </g>
+
+    <!-- Subtle golden 293 K target accent ring around the Meissner boundary -->
+    <circle cx="64" cy="64" r="22.5" fill="none" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.85"/>
+
+    <!-- Vibrant cobalt superconducting sphere -->
+    <circle cx="64" cy="64" r="18.5" fill="url(#rtlab-sphere)" stroke="#dbeafe" stroke-width="2.2"/>
+    <!-- Specular highlight -->
+    <ellipse cx="57.5" cy="57" rx="5.5" ry="3.5" transform="rotate(-30 57.5 57)" fill="#ffffff" opacity="0.52"/>
+  </g>
+</svg>

@@ -1,0 +1,18 @@
+{
+  "name": "rtlab",
+  "displayName": "RT Lab · Superconductivity",
+  "version": "0.1.0",
+  "description": "Room-temperature superconductivity workbench: pure-NumPy Eliashberg Tc solver, 27,187-spectrum Alexandria atlas, 6 deterministic screening gates, claims & corrections ledger, PBE hull cross-checks, and safe Colab/Docker donor runs. Composes with Antigravity's Science plugins. No material is claimed as found; any discovery will go toward development and licensing benefiting humanity through humanitarian and physical-world (environmental) funds.",
+  "logo": "assets/logo.svg",
+  "author": {
+    "name": "Craig Merry",
+    "url": "https://craigmerry.com/rtlab/"
+  },
+  "homepage": "https://craigmerry.com/rtlab/",
+  "repository": "https://github.com/craigm26/antigravity-plugins",
+  "suggestedPrompts": [
+    "Open the RT Lab Workbench, solve MgB2 and Mg2IrH6 with isotropic Eliashberg, and explore the 30 fast-vibration outliers in the 27,187-spectrum Alexandria atlas",
+    "Search recent ambient-pressure hydride superconductivity papers with Scientific Literature, cross-check Alexandria PBE convex hull distances, and stress-test the best candidate with rtlab-skeptic",
+    "Check the live rtlab-runs donor board, estimate how many runs my spare monthly Colab credits cover, and prepare a safe quota-guarded donation command"
+  ]
+}

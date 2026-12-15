@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>RT Lab · Superconductivity Workbench</title>
+  <style>/*__INLINE_CSS__*/</style>
+</head>
+<body>
+  <div id="app" class="shell">
+    <!-- Instrument Header -->
+    <header class="hdr">
+      <div class="hdr-row">
+        <div class="brand">
+          <svg class="brand-mark" viewBox="0 0 36 36" width="26" height="26" aria-hidden="true">
+            <rect x="1.5" y="1.5" width="33" height="33" rx="8" fill="var(--cobalt-soft)" stroke="var(--cobalt)" stroke-width="1.4"/>
+            <path d="M5 10 C11 10, 12 4.5, 18 4.5 C24 4.5, 25 10, 31 10" fill="none" stroke="var(--cobalt)" stroke-width="1.35" stroke-linecap="round" opacity="0.8"/>
+            <path d="M5 14.5 C10 14.5, 12 9.5, 18 9.5 C24 9.5, 26 14.5, 31 14.5" fill="none" stroke="var(--cobalt)" stroke-width="1.35" stroke-linecap="round"/>
+            <path d="M5 21.5 C10 21.5, 12 26.5, 18 26.5 C24 26.5, 26 21.5, 31 21.5" fill="none" stroke="var(--cobalt)" stroke-width="1.35" stroke-linecap="round"/>
+            <path d="M5 26 C11 26, 12 31.5, 18 31.5 C24 31.5, 25 26, 31 26" fill="none" stroke="var(--cobalt)" stroke-width="1.35" stroke-linecap="round" opacity="0.8"/>
+            <circle cx="18" cy="18" r="5.2" fill="var(--cobalt)"/>
+            <circle cx="16.3" cy="16.3" r="1.4" fill="#ffffff" opacity="0.55"/>
+          </svg>
+          <div class="brand-text">
+            <h1 class="brand-title">RT Lab <span class="brand-sub">Workbench</span></h1>
+            <div class="brand-meta" id="hdr-meta">Isotropic Eliashberg · 27,187 Alexandria Spectra</div>
+          </div>
+        </div>
+        <div class="hdr-badges">
+          <span id="meissner-badge" class="badge badge-neutral" title="Status at 293 K ambient pressure">
+            <span class="dot"></span>
+            <span id="meissner-label">Normal @ 293 K</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- Honest Non-Claim & Public-Benefit Mission Banner -->
+      <div class="honest-banner" role="note">
+        <span class="honest-icon" aria-hidden="true">!</span>
+        <div class="honest-copy">
+          <div id="disclaimer-text">Model calculations &amp; published data only · No room-temperature superconductor is claimed as found.</div>
+          <div id="mission-banner-text" class="mission-banner-line">Public-benefit mission: Any discovery from this project will go toward development and licensing dedicated to benefiting humanity through <strong>humanitarian</strong> and <strong>physical-world (environmental)</strong> funds. Donors are not paid and the lab takes no payments.</div>
+        </div>
+      </div>
+
+      <!-- 4-Tab Switcher -->
+      <nav class="tabs" role="tablist" aria-label="RT Lab Workbench Views">
+        <button class="tab active" role="tab" aria-selected="true" data-tab="solver" id="tab-btn-solver">
+          <span class="tab-short">Solver</span><span class="tab-long">Eliashberg Solver Lab</span>
+        </button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="atlas" id="tab-btn-atlas">
+          <span class="tab-short">Atlas</span><span class="tab-long">Alexandria Atlas</span>
+        </button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="runs" id="tab-btn-runs">
+          <span class="tab-short">Runs</span><span class="tab-long">Runs &amp; Donate</span>
+        </button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="gates" id="tab-btn-gates">
+          <span class="tab-short">Gates</span><span class="tab-long">Gates &amp; Ledger</span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- Main Panels -->
+    <main class="main">
+      <!-- TAB 1: ELIASHBERG SOLVER LAB -->
+      <section id="panel-solver" class="panel active" role="tabpanel" aria-labelledby="tab-btn-solver">
+        <div class="split-grid solver-grid">
+          <div class="col-controls">
+            <div class="card">
+              <div class="card-head">
+                <h2>Spectra &amp; Models</h2>
+                <span id="solver-source-pill" class="chip-tag">COMPUTED · DFT</span>
+              </div>
+              <div id="solver-presets" class="preset-chips" role="group" aria-label="Material presets"></div>
+
+              <div class="divider"></div>
+
+              <div class="card-head compact">
+                <h3>2-Mode α²F(ω) &amp; Coulomb μ*</h3>
+                <span id="solver-mode-hint" class="muted-xs">Adjust μ* or drag modes</span>
+              </div>
+
+              <div class="sliders">
+                <div class="slider-row">
+                  <div class="slider-label">
+                    <label for="sl-mu">Coulomb pseudopotential μ*</label>
+                    <output id="out-mu" class="mono">0.10</output>
+                  </div>
+                  <input id="sl-mu" type="range" min="0.06" max="0.20" step="0.01" value="0.10" />
+                </div>
+
+                <div class="slider-group-2mode" id="two-mode-sliders">
+                  <div class="slider-row">
+                    <div class="slider-label">
+                      <label for="sl-wh">Fast ω<sub>H</sub></label>
+                      <output id="out-wh" class="mono">140 meV</output>
+                    </div>
+                    <input id="sl-wh" type="range" min="60" max="260" step="2" value="140" />
+                  </div>
+                  <div class="slider-row">
+                    <div class="slider-label">
+                      <label for="sl-lh">Fast λ<sub>H</sub></label>
+                      <output id="out-lh" class="mono">2.00</output>
+                    </div>
+                    <input id="sl-lh" type="range" min="0.00" max="3.50" step="0.05" value="2.00" />
+                  </div>
+                  <div class="slider-row">
+                    <div class="slider-label">
+                      <label for="sl-wf">Frame ω<sub>F</sub></label>
+                      <output id="out-wf" class="mono">45 meV</output>
+                    </div>
+                    <input id="sl-wf" type="range" min="15" max="95" step="1" value="45" />
+                  </div>
+                  <div class="slider-row">
+                    <div class="slider-label">
+                      <label for="sl-lf">Frame λ<sub>F</sub></label>
+                      <output id="out-lf" class="mono">0.30</output>
+                    </div>
+                    <input id="sl-lf" type="range" min="0.00" max="2.00" step="0.05" value="0.30" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Capability-gated Antigravity Bridge -->
+              <div id="solver-bridge" class="bridge-bar">
+                <button id="btn-solver-attach" class="btn btn-secondary cap-context" type="button">
+                  Attach to Chat
+                </button>
+                <button id="btn-solver-skeptic" class="btn btn-primary cap-message" type="button">
+                  Stress-Test with Skeptic &amp; Literature
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-results">
+            <!-- Withdrawn Alert (hidden unless withdrawn spectrum like srnh4b6c6) -->
+            <div id="solver-withdrawn" class="alert-danger hidden"></div>
+
+            <!-- KPI Cards -->
+            <div class="kpi-grid">
+              <div class="kpi kpi-hero">
+                <span class="kpi-label">Eliashberg T<sub>c</sub></span>
+                <strong id="kpi-tc" class="kpi-val mono">—</strong>
+                <span id="kpi-ad" class="kpi-sub">Allen–Dynes: —</span>
+              </div>
+              <div class="kpi">
+                <span class="kpi-label">Coupling λ</span>
+                <strong id="kpi-lam" class="kpi-val mono">—</strong>
+                <span id="kpi-w2" class="kpi-sub">ω₂: —</span>
+              </div>
+              <div class="kpi">
+                <span class="kpi-label">Log freq ω<sub>log</sub></span>
+                <strong id="kpi-wlog" class="kpi-val mono">—</strong>
+                <span id="kpi-mu-used" class="kpi-sub">at μ* = 0.10</span>
+              </div>
+              <div class="kpi">
+                <span class="kpi-label">Fast share (≥100 meV)</span>
+                <strong id="kpi-fast" class="kpi-val mono">—</strong>
+                <span id="kpi-fast-note" class="kpi-sub">share of λ</span>
+              </div>
+            </div>
+
+            <!-- SVG Spectrum Plot -->
+            <div class="card chart-card">
+              <div class="card-head">
+                <h2 id="spectrum-title">Eliashberg Spectral Function α²F(ω)</h2>
+                <span id="spectrum-hover" class="mono muted-xs">Hover plot to inspect</span>
+              </div>
+              <div id="spectrum-svg-wrap" class="svg-wrap"></div>
+              <div id="spectrum-footnote" class="muted-xs footnote"></div>
+            </div>
+
+            <!-- 293 K Gap + mu* Sensitivity -->
+            <div class="sub-grid">
+              <div class="card">
+                <div class="card-head compact">
+                  <h3>293 K Gap Readout</h3>
+                  <span id="gap-badge" class="chip-tag chip-amber">Target 293 K</span>
+                </div>
+                <div id="gap-body" class="gap-body">
+                  <div class="muted-xs">Solve a spectrum to see distance to 293 K.</div>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-head compact">
+                  <h3>μ* Sensitivity</h3>
+                  <span class="muted-xs">0.08 → 0.15</span>
+                </div>
+                <div id="mu-bar" class="mu-bar"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: ALEXANDRIA ATLAS -->
+      <section id="panel-atlas" class="panel" role="tabpanel" aria-labelledby="tab-btn-atlas">
+        <div class="card filter-card">
+          <div class="filter-row">
+            <div class="input-group grow">
+              <label for="atlas-search" class="sr-only">Formula search</label>
+              <input id="atlas-search" type="search" placeholder="Search formula (e.g. MgB2, H, Li, B)..." autocomplete="off" />
+            </div>
+            <button id="atlas-toggle-h" class="pill-toggle" type="button" aria-pressed="false">Contains H</button>
+            <button id="atlas-toggle-bar" class="pill-toggle" type="button" aria-pressed="false">30-dot shaded bar</button>
+          </div>
+          <div class="filter-row secondary">
+            <div class="inline-slider">
+              <label for="atlas-min-lam">Min λ: <strong id="out-atlas-lam" class="mono">0.00</strong></label>
+              <input id="atlas-min-lam" type="range" min="0" max="2.5" step="0.05" value="0" />
+            </div>
+            <div class="inline-select">
+              <label for="atlas-max-hull">Max hull</label>
+              <select id="atlas-max-hull">
+                <option value="">Any (PBEsol)</option>
+                <option value="0.02">≤ 0.02 eV/atom</option>
+                <option value="0.05">≤ 0.05 eV/atom</option>
+                <option value="0.10">≤ 0.10 eV/atom</option>
+                <option value="0.20">≤ 0.20 eV/atom</option>
+              </select>
+            </div>
+            <button id="atlas-reset" class="btn btn-ghost btn-sm" type="button">Reset</button>
+          </div>
+          <div id="atlas-stats" class="stats-strip"></div>
+        </div>
+
+        <div class="split-grid atlas-grid">
+          <div class="col-atlas-chart">
+            <div class="card chart-card">
+              <div class="card-head">
+                <h2>Coupling λ vs. Fast-Mode Share (27,187 Spectra)</h2>
+                <span id="atlas-hover-info" class="mono muted-xs">Click any dot or square</span>
+              </div>
+              <div id="atlas-svg-wrap" class="svg-wrap"></div>
+              <div class="legend-row">
+                <span><i class="swatch swatch-bar"></i>Shaded bar (λ ≥ 0.5, fast ≥ 50%)</span>
+                <span><i class="swatch swatch-dot"></i>30 in-bar dots</span>
+                <span><i class="swatch swatch-density"></i>48×25 density bins</span>
+              </div>
+            </div>
+
+            <!-- Selected Entry Detail Bar -->
+            <div id="atlas-detail" class="card detail-card">
+              <div class="muted-xs">Select any dot or table row to inspect and check PBE convex hull stability.</div>
+            </div>
+          </div>
+
+          <div class="col-atlas-table">
+            <div class="card table-card">
+              <div class="card-head">
+                <h2>Matching Entries</h2>
+                <span id="atlas-table-count" class="mono muted-xs">—</span>
+              </div>
+              <div class="table-scroll">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Formula</th>
+                      <th class="num">λ</th>
+                      <th class="num">ω<sub>log</sub></th>
+                      <th class="num">Fast</th>
+                      <th class="num">Bar</th>
+                    </tr>
+                  </thead>
+                  <tbody id="atlas-tbody"></tbody>
+                </table>
+              </div>
+              <div class="muted-xs footnote">Source: Alexandria PBEsol (CC BY 4.0). Calculated values, not measurements.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: RUNS & DONATE COMPUTE -->
+      <section id="panel-runs" class="panel" role="tabpanel" aria-labelledby="tab-btn-runs">
+        <div class="split-grid runs-grid">
+          <div class="col-runs-board">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2>Confirmation Board</h2>
+                  <div id="runs-progress-text" class="muted-xs">Loading live runs board...</div>
+                </div>
+                <span id="runs-progress-pill" class="chip-tag chip-cobalt">0 / 0 confirmed</span>
+              </div>
+              <div class="progress-track"><div id="runs-progress-fill" class="progress-fill" style="width:0%"></div></div>
+              <p class="muted-xs board-note" id="runs-board-note">
+                Confirmed means two independent runs of the same recipe agree; it does not mean the recipe is right.
+              </p>
+
+              <div class="mission-callout" id="runs-mission-callout" role="note">
+                <strong>Public-benefit mission:</strong> No room-temperature superconductor is claimed as found. <span id="runs-mission-text">Any discovery from this project will go toward development and licensing dedicated to benefiting humanity through <strong>humanitarian</strong> and <strong>physical-world (environmental)</strong> funds. Donors are not paid and the lab takes no payments.</span>
+              </div>
+
+              <div class="action-row">
+                <button id="btn-pick-job" class="btn btn-primary" type="button">Pick a job for me</button>
+                <button id="btn-open-colab" class="btn btn-secondary" type="button">Open Auto-Donor in Colab ↗</button>
+              </div>
+
+              <div id="runs-recommended" class="rec-banner hidden"></div>
+            </div>
+
+            <div id="runs-jobs-list" class="jobs-list"></div>
+          </div>
+
+          <div class="col-runs-calc">
+            <div class="card">
+              <div class="card-head">
+                <h2>Colab Credit Calculator</h2>
+                <span class="chip-tag">Fail-closed guards</span>
+              </div>
+              <p class="muted-xs">Estimate how many independent verification runs your expiring monthly Colab compute units can cover.</p>
+
+              <div class="calc-controls">
+                <div class="slider-row">
+                  <div class="slider-label">
+                    <label for="calc-units">Monthly cap (units)</label>
+                    <output id="out-calc-units" class="mono">20 u/mo</output>
+                  </div>
+                  <input id="calc-units" type="range" min="5" max="60" step="1" value="20" />
+                </div>
+
+                <div class="slider-row">
+                  <div class="slider-label">
+                    <label for="calc-floor">Safety floor (never drop below)</label>
+                    <output id="out-calc-floor" class="mono">10 u</output>
+                  </div>
+                  <input id="calc-floor" type="range" min="10" max="100" step="5" value="10" />
+                </div>
+
+                <div class="machine-row">
+                  <span class="muted-xs">Machine</span>
+                  <div class="seg-group" role="group" aria-label="Colab machine type">
+                    <button id="mach-highmem" class="seg active" type="button" data-machine="cpu-highmem">CPU High-RAM (8 vCPU)</button>
+                    <button id="mach-cpu" class="seg" type="button" data-machine="cpu">Standard CPU (2 vCPU)</button>
+                  </div>
+                </div>
+              </div>
+
+              <div id="calc-summary" class="calc-kpis"></div>
+
+              <div class="cmd-block">
+                <div class="cmd-head">
+                  <span>Colab Auto-Donor CLI (<code>rtlab-donate</code>)</span>
+                  <button class="btn-copy" data-copy="cmd-colab" type="button">Copy</button>
+                </div>
+                <pre id="cmd-colab" class="code-box"></pre>
+              </div>
+
+              <div class="cmd-block">
+                <div class="cmd-head">
+                  <span>Local Docker Verification</span>
+                  <button class="btn-copy" data-copy="cmd-docker" type="button">Copy</button>
+                </div>
+                <pre id="cmd-docker" class="code-box"></pre>
+              </div>
+
+              <div id="runs-bridge" class="bridge-bar">
+                <button id="btn-runs-agent" class="btn btn-primary cap-message" type="button">
+                  Ask Agent to Set Up Donation / Propose a Job
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: GATES & LEDGER -->
+      <section id="panel-gates" class="panel" role="tabpanel" aria-labelledby="tab-btn-gates">
+        <div class="split-grid gates-grid">
+          <div class="col-gates">
+            <div class="card">
+              <div class="card-head">
+                <h2>6-Gate <code>criteria_rule</code></h2>
+                <span id="gates-overall-pill" class="chip-tag">Ready</span>
+              </div>
+              <p class="muted-xs">Applied in strict order 0 → 5. Passing earns a harder calculation — never a superconductor claim.</p>
+
+              <div class="preset-chips" id="gates-presets">
+                <button class="chip" type="button" data-gpreset="h3s">H₃S 200 GPa (Pass)</button>
+                <button class="chip" type="button" data-gpreset="srnh">SrNH₄B₆C₆ (Fail stress/soft)</button>
+                <button class="chip" type="button" data-gpreset="mgb2">MgB₂ (Fail H-share &amp; λ)</button>
+                <button class="chip" type="button" data-gpreset="clear">Clear</button>
+              </div>
+
+              <form id="gates-form" class="gates-form">
+                <div class="field-grid">
+                  <label class="field">
+                    <span>0. DOS @ E<sub>F</sub> <em>(&gt; 0.01)</em></span>
+                    <input id="g-dos" type="number" step="any" placeholder="states/spin/Ry/cell" />
+                  </label>
+                  <label class="field">
+                    <span>1. |Stress| kbar <em>(≤ 20)</em></span>
+                    <input id="g-stress" type="number" step="any" placeholder="kbar" />
+                  </label>
+                  <label class="field">
+                    <span>2. Lowest ω THz <em>(≥ -0.5)</em></span>
+                    <input id="g-phonon" type="number" step="any" placeholder="THz" />
+                  </label>
+                  <label class="field">
+                    <span>3. λ gap rel. <em>(≤ 0.25)</em></span>
+                    <input id="g-gap" type="number" step="any" placeholder="0.00 – 1.00" />
+                  </label>
+                  <label class="field">
+                    <span>4. H participation <em>(≥ 0.50)</em></span>
+                    <input id="g-hpart" type="number" step="any" placeholder="0.00 – 1.00" />
+                  </label>
+                  <label class="field">
+                    <span>5a. Coupling λ <em>(≥ 1.5)</em></span>
+                    <input id="g-lam" type="number" step="any" placeholder="λ" />
+                  </label>
+                  <label class="field">
+                    <span>5b. ω<sub>log</sub> meV <em>(≥ 80)</em></span>
+                    <input id="g-wlog" type="number" step="any" placeholder="meV" />
+                  </label>
+                </div>
+                <div class="action-row">
+                  <button class="btn btn-primary" type="submit">Evaluate 6 Gates</button>
+                  <button id="btn-gates-attach" class="btn btn-secondary cap-context" type="button">Attach Gate Check</button>
+                </div>
+              </form>
+
+              <div id="gates-results" class="gates-list"></div>
+            </div>
+          </div>
+
+          <div class="col-ledger">
+            <div class="card">
+              <div class="card-head">
+                <h2>Claims &amp; Corrections Ledger</h2>
+                <span id="ledger-count" class="mono muted-xs">—</span>
+              </div>
+              <div class="filter-row">
+                <div class="input-group grow">
+                  <label for="ledger-search" class="sr-only">Search claims and corrections</label>
+                  <input id="ledger-search" type="search" placeholder="Search claims, DOIs, SrNH4B6C6, MgB2, Gao..." autocomplete="off" />
+                </div>
+                <select id="ledger-evidence" aria-label="Evidence type">
+                  <option value="">All evidence</option>
+                  <option value="measured">Measured</option>
+                  <option value="measured_unconfirmed">Unconfirmed</option>
+                  <option value="predicted_literature">Predicted (lit)</option>
+                  <option value="computed_here">Computed here</option>
+                  <option value="synthetic_model">Synthetic</option>
+                  <option value="withdrawn">Withdrawn</option>
+                </select>
+              </div>
+              <div class="ledger-tabs" role="tablist" aria-label="Ledger filter">
+                <button class="l-tab active" type="button" data-lview="all">All</button>
+                <button class="l-tab" type="button" data-lview="active">Active</button>
+                <button class="l-tab" type="button" data-lview="history">Superseded / Withdrawn</button>
+                <button class="l-tab" type="button" data-lview="corrections">Corrections Log</button>
+              </div>
+              <div id="ledger-list" class="ledger-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script>/*__INLINE_JS__*/</script>
+</body>
+</html>

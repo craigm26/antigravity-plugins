@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # One-line installer for craigm26/antigravity-plugins
 # Remote: curl -fsSL https://raw.githubusercontent.com/craigm26/antigravity-plugins/main/install.sh | bash
-# Single: curl -fsSL https://raw.githubusercontent.com/craigm26/antigravity-plugins/main/install.sh | bash -s -- --plugin robot-md
+# Single: curl -fsSL https://raw.githubusercontent.com/craigm26/antigravity-plugins/main/install.sh | bash -s -- --plugin rtlab
 set -euo pipefail
 
 PLUGIN="all"
@@ -11,6 +11,12 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --plugin) PLUGIN="${2:?missing plugin name}"; shift 2 ;;
     --python) PYTHON_BIN="${2:?missing python path}"; shift 2 ;;
+    -h|--help)
+      echo "Usage: install.sh [--plugin <name|all>] [--python </path/to/python3>]"
+      echo "Available plugins: graft-robotics, robot-md, graftfork, rtlab"
+      echo "Requirements: Python 3.10+ with 'mcp' (and 'numpy' for rtlab: pip install mcp numpy)"
+      exit 0
+      ;;
     *) PYTHON_BIN="$1"; shift ;;
   esac
 done
@@ -38,22 +44,30 @@ TARGET="${HOME}/.gemini/config/plugins"
 mkdir -p "$TARGET"
 
 if [[ "$PLUGIN" == "all" ]]; then
-  LIST=(graft-robotics robot-md graftfork)
+  LIST=(graft-robotics robot-md graftfork rtlab)
 else
   LIST=("$PLUGIN")
 fi
 
 for name in "${LIST[@]}"; do
   if [[ ! -d "$SRC_ROOT/plugins/$name" ]]; then
-    echo "Unknown plugin: $name (available: graft-robotics, robot-md, graftfork)" >&2
+    echo "Unknown plugin: $name (available: graft-robotics, robot-md, graftfork, rtlab)" >&2
     exit 1
   fi
   rm -rf "$TARGET/$name"
   cp -r "$SRC_ROOT/plugins/$name" "$TARGET/$name"
-  sed -i "s|\"command\": \"python3\"|\"command\": \"${PYTHON_BIN}\"|g" "$TARGET/$name/mcp_config.json"
+  rm -rf "$TARGET/$name/app_src/node_modules" "$TARGET/$name/server/__pycache__"
+  if [[ -f "$TARGET/$name/mcp_config.json" ]]; then
+    sed -i "s|\"command\": \"python3\"|\"command\": \"${PYTHON_BIN}\"|g" "$TARGET/$name/mcp_config.json"
+  fi
   echo "Installed $name -> $TARGET/$name (python: $PYTHON_BIN)"
+  if [[ "$name" == "rtlab" ]]; then
+    if ! "$PYTHON_BIN" -c "import mcp, numpy" 2>/dev/null; then
+      echo "Note: rtlab requires Python 3.10+ with 'mcp' and 'numpy' (pip install mcp numpy)."
+    fi
+  fi
 done
 
 echo ""
 echo "Done! Antigravity discovers plugins in ~/.gemini/config/plugins/ automatically."
-echo "Open Robot-MD Console or GraftFork Inspector from the side pane '+' menu or sidebar."
+echo "Open RT Lab Workbench, Graft Robotics Workbench, Robot-MD Console, or GraftFork Inspector from the side pane '+' menu or sidebar."
