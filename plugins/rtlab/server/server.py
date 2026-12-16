@@ -37,8 +37,11 @@ from mcp import types
 from mcp.server.fastmcp import FastMCP
 
 from data_loader import (
+    DROPBOX_BASE_URL,
+    PORTAL_BASE_URL,
     RTDataLoader,
     SPECTRUM_CATALOG,
+    SUBMIT_PORTAL_URL,
     USER_AGENT,
     assert_public_path,
     normalize_spectrum_id,
@@ -62,6 +65,12 @@ APP_URI = "ui://rtlab/workbench.html"
 HTML_PATH = Path(os.environ.get("RTLAB_APP_HTML", HERE / "workbench_app.html"))
 
 REPO_SLUG = "craigm26/rtlab-runs"
+PORTAL_URL = PORTAL_BASE_URL
+DONATE_URL = f"{PORTAL_BASE_URL}/donate/"
+PARTNERS_URL = f"{PORTAL_BASE_URL}/partners/"
+DROPBOX_URL = DROPBOX_BASE_URL
+PARTNER_LABS_URL = f"https://github.com/{REPO_SLUG}/blob/main/PARTNER_LABS.md"
+TECHNIQUES_ROADMAP_URL = f"https://github.com/{REPO_SLUG}/blob/main/notes/techniques-roadmap.md"
 AUTO_DONOR_COLAB_URL = (
     f"https://colab.research.google.com/github/{REPO_SLUG}/blob/main/notebooks/auto-donor.ipynb"
 )
@@ -69,6 +78,7 @@ JOB_COLAB_URL_TMPL = (
     f"https://colab.research.google.com/github/{REPO_SLUG}/blob/main/notebooks/{{job}}.ipynb"
 )
 ISSUES_NEW_URL = f"https://github.com/{REPO_SLUG}/issues/new"
+VALID_TRACK_IDS = ("superconductors", "batteries", "climate-catalysts", "clean-magnets", "clean-solar")
 OPTIMADE_PBE_URL_TMPL = (
     "https://alexandria.icams.rub.de/pbe/v1/structures/{mid}"
     "?response_fields=chemical_formula_reduced,_alexandria_hull_distance,_alexandria_decomposition"
@@ -274,13 +284,27 @@ def _build_runs_board_data(
     monthly_units: float = 20.0,
     machine: str = "cpu-highmem",
     floor_units: float = 10.0,
+    track: str = "all",
     rng: random.Random | None = None,
 ) -> dict[str, Any]:
     board, board_src = loader.load_board()
     times, times_src = loader.load_times()
     declared, _ = loader.load_runs_declared()
+    tracks_doc, tracks_src = loader.load_tracks()
 
     warnings: list[str] = []
+    tracks_raw = tracks_doc.get("tracks") or []
+    valid_track_set = {str(t.get("id")) for t in tracks_raw if t.get("id")} or set(VALID_TRACK_IDS)
+    sel_track = str(track or "all").strip().lower()
+    if sel_track not in ("all", "") and sel_track not in valid_track_set:
+        warnings.append(
+            f"Unknown track {track!r}; valid tracks are 'all' or {', '.join(sorted(valid_track_set))}. "
+            "Showing all tracks."
+        )
+        sel_track = "all"
+    if not sel_track:
+        sel_track = "all"
+
     sel_machine = str(machine or "cpu-highmem").strip().lower()
     if sel_machine not in COLAB_MACHINES:
         warnings.append(
@@ -302,6 +326,7 @@ def _build_runs_board_data(
 
     jobs_out: list[dict[str, Any]] = []
     donor_map: dict[str, dict[str, Any]] = {}
+    track_job_counts: dict[str, int] = {tid: 0 for tid in valid_track_set}
     state_counts = {
         "confirmed": 0,
         "confirmed unstable": 0,
@@ -314,6 +339,11 @@ def _build_runs_board_data(
     second_pool: list[str] = []
 
     for jid, jinfo in sorted((board.get("jobs") or {}).items()):
+        jtrack = str(jinfo.get("track") or "superconductors").strip().lower()
+        track_job_counts[jtrack] = track_job_counts.get(jtrack, 0) + 1
+        if sel_track != "all" and jtrack != sel_track:
+            continue
+
         state = str(jinfo.get("state", "open"))
         if state in state_counts:
             state_counts[state] += 1
@@ -322,7 +352,7 @@ def _build_runs_board_data(
         elif state == "needs a second run" and _JOB_ID_RE.match(jid):
             second_pool.append(jid)
 
-        recipe = "mgb2" if jid.startswith("mgb2-") else "crystal"
+        recipe = str(jinfo.get("recipe") or ("mgb2" if jid.startswith("mgb2-") else "crystal"))
         agree_within = float(agree_by_job.get(jid, 0.002 if recipe == "mgb2" else 0.01))
         est_cpu, cpu_src = _job_est_minutes(times_jobs, jid, "cpu")
         est_hm, hm_src = _job_est_minutes(times_jobs, jid, "cpu-highmem")
@@ -367,6 +397,7 @@ def _build_runs_board_data(
             {
                 "id": jid,
                 "material": jinfo.get("material", ""),
+                "track": jtrack,
                 "question": jinfo.get("question", ""),
                 "state": state,
                 "known_answer": bool(jinfo.get("known_answer", False)),
@@ -386,6 +417,28 @@ def _build_runs_board_data(
             }
         )
 
+    tracks_out = []
+    for t in tracks_raw:
+        tid = str(t.get("id", ""))
+        if not tid:
+            continue
+        tracks_out.append(
+            {
+                "id": tid,
+                "name": t.get("name", tid),
+                "short_name": t.get("short_name", t.get("name", tid)),
+                "status": t.get("status", "accepting_proposals"),
+                "tagline": t.get("tagline", ""),
+                "why_humanity": t.get("why_humanity", ""),
+                "what_qe_computes": t.get("what_qe_computes", ""),
+                "honest_caveat": t.get("honest_caveat", ""),
+                "recipes": t.get("recipes", []),
+                "job_count": track_job_counts.get(tid, 0),
+                "track_url": f"{PORTAL_URL}/tracks/{tid}/",
+                "donate_url": f"{DONATE_URL}?track={urllib.parse.quote(tid, safe='')}",
+            }
+        )
+
     pool = open_pool if open_pool else second_pool
     recommended_job: dict[str, Any] | None = None
     if pick_recommended and pool:
@@ -395,6 +448,7 @@ def _build_runs_board_data(
         recommended_job = {
             "id": picked,
             "material": picked_obj["material"] if picked_obj else "",
+            "track": picked_obj["track"] if picked_obj else sel_track,
             "state": picked_obj["state"] if picked_obj else "",
             "est_minutes_selected": picked_obj["est_minutes_selected"] if picked_obj else None,
             "colab_url": JOB_COLAB_URL_TMPL.format(job=urllib.parse.quote(picked, safe="")),
@@ -420,6 +474,7 @@ def _build_runs_board_data(
         per_job_estimates.append(
             {
                 "id": j["id"],
+                "track": j["track"],
                 "est_minutes": est_m,
                 "timeout_minutes": j["timeout_minutes"],
                 "typical_units": round(t_cost, 3),
@@ -431,14 +486,24 @@ def _build_runs_board_data(
     typical_runs = int(eff_monthly // avg_typ) if eff_monthly > 0 and avg_typ > 0 else 0
     worst_runs = int(eff_monthly // avg_worst) if eff_monthly > 0 and avg_worst > 0 else 0
 
-    target_job = recommended_job["id"] if recommended_job else (jobs_out[0]["id"] if jobs_out else "mgb2-grid-16")
+    target_job = recommended_job["id"] if recommended_job else (jobs_out[0]["id"] if jobs_out else "auto")
+    track_flag = f" --track {sel_track}" if sel_track != "all" else ""
     donors_sorted = sorted(donor_map.values(), key=lambda d: (-d["total_runs"], d["donor"]))
 
     return {
         "view": "runs",
         "schema": "rtlab.runs-board.v1",
-        "sources": {"board": board_src, "times": times_src},
+        "sources": {"board": board_src, "times": times_src, "tracks": tracks_src},
         "note": board.get("note", NON_CLAIM_DISCLAIMER),
+        "selected_track": sel_track,
+        "tracks": tracks_out,
+        "portal_url": PORTAL_URL,
+        "donate_url": f"{DONATE_URL}?track={sel_track}" if sel_track != "all" else DONATE_URL,
+        "dropbox_url": DROPBOX_URL,
+        "submit_portal_url": SUBMIT_PORTAL_URL,
+        "partner_labs_url": PARTNER_LABS_URL,
+        "partners_url": PARTNERS_URL,
+        "techniques_roadmap_url": TECHNIQUES_ROADMAP_URL,
         "summary": {
             "total_jobs": len(jobs_out),
             "confirmed": state_counts["confirmed"],
@@ -475,22 +540,27 @@ def _build_runs_board_data(
             "colab_signin": "pip install google-colab-cli && colab usage",
             "setup_monthly": (
                 f"rtlab-donate setup --monthly-units {eff_monthly:g} "
-                f"--floor {eff_floor:g} --machine {sel_machine}"
+                f"--floor {eff_floor:g} --machine {sel_machine}{track_flag}"
+            ),
+            "batch_colab": (
+                f"rtlab-donate auto{track_flag} --max-runs 4 --budget-units 0.5 "
+                f"--machine {sel_machine} --floor {eff_floor:g} --submit"
             ),
             "install_timer": "rtlab-donate timer",
             "single_colab": (
                 f"rtlab-donate {target_job} --machine {sel_machine} "
                 f"--floor {eff_floor:g} --submit"
             ),
-            "local_linux": f"rtlab-donate {target_job} --local --submit",
+            "local_linux": f"rtlab-donate {target_job}{track_flag if target_job == 'auto' else ''} --local --submit",
             "docker_auto": (
                 f"docker build -t rtlab-runner https://github.com/{REPO_SLUG}.git && "
                 f'docker run --rm -v "$PWD/out:/out" rtlab-runner {target_job}'
             ),
+            "hpc_dry_run": f"python3 infra/batch_runner.py --dry-run{track_flag}",
         },
         "safety_guards": [
             "Balance floor >= 10 compute units (fail-closed)",
-            "Hard caps: <= 1 unit/job, <= 2 units/day, and your --monthly-units cap",
+            "Hard caps: <= 1 unit/job, <= 2 units/day, and your --monthly-units cap (or <= 5 u/session in Colab batch)",
             "CPU-only (refuses GPUs); SHA-256 verification on every pinned job/notebook",
             "On-VM self-shutdown timer + 30-min local watchdog; zero auto-purchase code path",
         ],
@@ -891,6 +961,7 @@ def judge_bundle_impl(bundle_path: str, loader: RTDataLoader) -> dict[str, Any]:
                     "total_seconds": meta.get("total_seconds"),
                     "finished": str(meta.get("finished"))[:20],
                     "submission_ready": True,
+                    "dropbox_url": f"{DROPBOX_URL}/?job={urllib.parse.quote(job_id, safe='')}",
                     "submit_issue_url": submit_url,
                     "why": None,
                     "note": (
@@ -930,6 +1001,7 @@ def judge_bundle_impl(bundle_path: str, loader: RTDataLoader) -> dict[str, Any]:
             "total_seconds": meta.get("total_seconds"),
             "finished": str(meta.get("finished"))[:20],
             "submission_ready": True,
+            "dropbox_url": f"{DROPBOX_URL}/?job={urllib.parse.quote(job_id, safe='')}",
             "submit_issue_url": submit_url,
             "why": None,
             "note": (
@@ -1603,31 +1675,36 @@ def rtlab_query_ledger(
 # ---------------------------------------------------------------------------
 
 
-@mcp.tool(name="rtlab_runs_board", title="Inspect RT Lab Donor Runs Board")
+@mcp.tool(name="rtlab_runs_board", title="Inspect Matter for Humanity & RT Lab Donor Runs Board")
 def rtlab_runs_board(
     pick_recommended: bool = True,
     monthly_units: float = 20.0,
     machine: str = "cpu-highmem",
     floor_units: float = 10.0,
+    track: str = "all",
 ) -> types.CallToolResult:
-    """Return live/cached rtlab-runs board, tolerances, donor credits, anti-stampede pick & Colab credit estimate."""
+    """Return live/cached donor board, 5 humanitarian research tracks, tolerances, anti-stampede pick & Colab credit estimate."""
     data = _build_runs_board_data(
         LOADER,
         pick_recommended=pick_recommended,
         monthly_units=monthly_units,
         machine=machine,
         floor_units=floor_units,
+        track=track,
     )
     s = data["summary"]
     ce = data["credit_estimate"]
     rec = data["recommended_job"]
+    sel_track = data["selected_track"]
     rec_text = f" Recommended (anti-stampede): {rec['id']} (~{rec['est_minutes_selected']} min)." if rec else ""
+    track_note = f" [track={sel_track}]" if sel_track != "all" else f" ({len(data['tracks'])} tracks on {PORTAL_URL})"
     summary = (
-        f"rtlab-runs board: {s['confirmed']}/{s['total_jobs']} confirmed, "
+        f"Matter for Humanity / rtlab-runs board{track_note}: {s['confirmed']}/{s['total_jobs']} confirmed, "
         f"{s['confirmed_unstable']} confirmed unstable, {s['needs_second_run']} waiting for a second independent run, "
         f"{s['open']} open ({s['total_runs']} total runs).{rec_text} "
         f"Budget {ce['monthly_units']:g} units/mo on {ce['machine']} (floor {ce['floor_units']:g}): "
         f"~{ce['typical_runs_per_month']} typical / ~{ce['worst_case_runs_per_month']} worst-case runs/month. "
+        f"Upload finished .tgz bundles at {DROPBOX_URL} (or {SUBMIT_PORTAL_URL}). "
         f"No room-temperature superconductor is claimed as found. {PUBLIC_BENEFIT_MISSION}"
     )
     return _result(summary, data)
@@ -1776,7 +1853,7 @@ def rtlab_pbe_hull_check(alexandria_ids: list[str]) -> types.CallToolResult:
 # ---------------------------------------------------------------------------
 
 
-@mcp.tool(name="rtlab_prepare_contribution", title="Prepare Operator-Reviewed RT Lab Contribution")
+@mcp.tool(name="rtlab_prepare_contribution", title="Prepare Operator-Reviewed Matter for Humanity / RT Lab Contribution")
 def rtlab_prepare_contribution(
     kind: str,
     job: str = "",
@@ -1785,6 +1862,9 @@ def rtlab_prepare_contribution(
     machine: str = "cpu-highmem",
     board_name: str = "",
     local_mode: bool = False,
+    track: str = "",
+    max_runs: int = 1,
+    budget_units: float = 0.0,
     target: str = "",
     problem: str = "",
     material: str = "",
@@ -1792,9 +1872,9 @@ def rtlab_prepare_contribution(
     question: str = "",
     pass_fail_rule: str = "",
 ) -> types.CallToolResult:
-    """Draft operator-reviewed donation commands or GitHub issue markdown/URLs. NEVER submits unattended."""
+    """Draft operator-reviewed donation commands (Colab/local/HPC) or GitHub issue markdown/URLs. NEVER submits unattended."""
     norm_kind = str(kind or "").strip().lower()
-    valid_kinds = ("donate_colab", "donate_local", "critique", "propose_job")
+    valid_kinds = ("donate_colab", "donate_local", "donate_hpc", "critique", "propose_job")
     if norm_kind not in valid_kinds:
         return _result(
             f"Invalid contribution kind {kind!r}. Choose one of: {', '.join(valid_kinds)}.",
@@ -1809,7 +1889,7 @@ def rtlab_prepare_contribution(
         )
 
     # Privacy check across all text fields: NEVER allow unpublished/private materials in public drafts
-    bad_marker = _has_unpublished_marker(target, problem, material, doi_or_id, question, pass_fail_rule, job)
+    bad_marker = _has_unpublished_marker(target, problem, material, doi_or_id, question, pass_fail_rule, job, track)
     if bad_marker:
         msg = (
             f"Refused: detected private/unpublished marker ({bad_marker!r}). "
@@ -1842,6 +1922,64 @@ def rtlab_prepare_contribution(
             is_error=True,
         )
 
+    clean_track = str(track or "").strip().lower()
+    if clean_track == "all":
+        clean_track = ""
+    if clean_track and clean_track not in VALID_TRACK_IDS:
+        return _result(
+            f"Invalid track {track!r}. Choose one of: {', '.join(VALID_TRACK_IDS)} (or omit for all tracks).",
+            {
+                "kind": norm_kind,
+                "status": "error",
+                "submitted": False,
+                "requires_operator_review": True,
+                "error": f"track must be one of {VALID_TRACK_IDS}",
+            },
+            is_error=True,
+        )
+
+    if norm_kind == "donate_hpc":
+        track_flag = f" --track {clean_track}" if clean_track else ""
+        org_flag = f' --donor-org "{clean_name}"' if clean_name else ' --donor-org "YourUniversityLab"'
+        commands = [
+            f"git clone https://github.com/{REPO_SLUG}.git && cd rtlab-runs",
+            f"python3 infra/batch_runner.py --dry-run{track_flag}   # inspect SHA-256 verified shard plan",
+            f"# Slurm cluster array (set DONOR_ORG and TRACK in env):",
+            f"sbatch --array=0-3 infra/slurm_array.sh",
+            f"# Or Apptainer / Singularity container image:",
+            f"apptainer build rtlab-qe.sif infra/rtlab-qe.def",
+            f"# Or Kubernetes IndexedJob:",
+            f"kubectl apply -f infra/k8s_indexed_job.yaml",
+            f"# Local single-node sharded run + bundle verification:",
+            f"python3 infra/batch_runner.py{track_flag}{org_flag} --out ./out",
+        ]
+        payload = {
+            "kind": "donate_hpc",
+            "status": "draft_ready",
+            "submitted": False,
+            "requires_operator_review": True,
+            "track": clean_track or "all",
+            "donor_org": clean_name or "YourUniversityLab",
+            "portal_url": PORTAL_URL,
+            "partners_url": PARTNERS_URL,
+            "partner_labs_url": PARTNER_LABS_URL,
+            "dropbox_url": DROPBOX_URL,
+            "submit_portal_url": SUBMIT_PORTAL_URL,
+            "commands": commands,
+            "confirmation_rule": (
+                "Two-Independent-Institutions rule: all runs produced under one institutional "
+                "donor_org or GitHub account count as ONE independent identity and never self-confirm."
+            ),
+            "mission": PUBLIC_BENEFIT_MISSION,
+            "disclaimer": NON_CLAIM_DISCLAIMER,
+        }
+        summary = (
+            f"Prepared operator-reviewed Partner Lab / HPC cluster commands (track={clean_track or 'all'}, "
+            f"not executed or submitted). Full guide at {PARTNERS_URL} and {PARTNER_LABS_URL}. "
+            f"No material is claimed as found. {PUBLIC_BENEFIT_MISSION}"
+        )
+        return _result(summary, payload)
+
     if norm_kind in ("donate_colab", "donate_local"):
         board_data = _build_runs_board_data(
             LOADER,
@@ -1849,15 +1987,19 @@ def rtlab_prepare_contribution(
             monthly_units=monthly_units,
             machine=machine,
             floor_units=floor_units,
+            track=clean_track or "all",
         )
         eff_machine = board_data["credit_estimate"]["machine"]
         eff_floor = board_data["credit_estimate"]["floor_units"]
         eff_monthly = board_data["credit_estimate"]["monthly_units"]
         known_ids = {j["id"] for j in board_data["jobs"]}
         chosen_job = job.strip() if job and job.strip() in known_ids else (
-            board_data["recommended_job"]["id"] if board_data["recommended_job"] else "mgb2-grid-16"
+            board_data["recommended_job"]["id"] if board_data["recommended_job"] else "auto"
         )
         name_flag = f' --name "{clean_name}"' if clean_name else ""
+        track_flag = f" --track {clean_track}" if clean_track else ""
+        eff_max_runs = max(1, min(10, int(max_runs or 1)))
+        eff_budget = max(0.0, min(2.0, float(budget_units or 0.0)))
         is_local = norm_kind == "donate_local" or bool(local_mode)
 
         if is_local:
@@ -1866,10 +2008,11 @@ def rtlab_prepare_contribution(
                 f'docker run --rm -v "$PWD/out:/out" rtlab-runner {chosen_job}',
                 f"# Or on native Linux without Docker:",
                 f"pipx install git+https://github.com/{REPO_SLUG}.git",
-                f"rtlab-donate {chosen_job} --local{name_flag} --submit",
+                f"rtlab-donate {chosen_job}{track_flag if chosen_job == 'auto' else ''} --local{name_flag} --submit",
             ]
             checklist = [
                 "Runs Quantum ESPRESSO 7.4 on your own CPU (zero Colab account or units needed).",
+                f"Upload one or multiple finished .tgz files at {DROPBOX_URL} (or {SUBMIT_PORTAL_URL}), or submit via --submit PR.",
                 "Validates output locally with judge.py before opening a PR (or omit --submit to keep .tgz locally).",
                 "All donated bundles are published under CC BY 4.0.",
                 f"Public-benefit mission: No room-temperature superconductor is claimed as found. {PUBLIC_BENEFIT_MISSION}",
@@ -1881,7 +2024,12 @@ def rtlab_prepare_contribution(
                 "submitted": False,
                 "requires_operator_review": True,
                 "job": chosen_job,
+                "track": clean_track or "all",
                 "board_name": clean_name or "anonymous",
+                "portal_url": PORTAL_URL,
+                "donate_url": board_data["donate_url"],
+                "dropbox_url": DROPBOX_URL,
+                "submit_portal_url": SUBMIT_PORTAL_URL,
                 "commands": commands,
                 "submit_issue_url": url,
                 "checklist": checklist,
@@ -1890,36 +2038,58 @@ def rtlab_prepare_contribution(
                 "disclaimer": NON_CLAIM_DISCLAIMER,
             }
             summary = (
-                f"Prepared local/Docker donation commands for job `{chosen_job}` (not executed or submitted). "
-                "Review the commands and run them when ready. "
+                f"Prepared local/Docker donation commands for `{chosen_job}` (track={clean_track or 'all'}, not executed or submitted). "
+                f"Upload finished .tgz bundles at {DROPBOX_URL} or review and run locally when ready. "
                 f"No material is claimed as found. {PUBLIC_BENEFIT_MISSION}"
             )
             return _result(summary, payload)
 
+        batch_budget_flag = f" --budget-units {eff_budget:g}" if eff_budget > 0 else " --budget-units 0.5"
         commands = [
             f"pipx install git+https://github.com/{REPO_SLUG}.git",
             "pip install google-colab-cli && colab usage",
             "gh auth login",
             (
                 f"rtlab-donate setup --monthly-units {eff_monthly:g} "
-                f"--floor {eff_floor:g} --machine {eff_machine}{name_flag}"
+                f"--floor {eff_floor:g} --machine {eff_machine}{track_flag}{name_flag}"
             ),
             "rtlab-donate timer   # optional: daily auto-run + 30-min watchdog",
-            f"# Or run one specific job now:",
+            f"# Or run a bounded bulk batch right now ({eff_max_runs} run(s), fail-closed credit budget):",
             (
-                f"rtlab-donate {chosen_job} --machine {eff_machine} "
-                f"--floor {eff_floor:g}{name_flag} --submit"
+                f"rtlab-donate auto{track_flag} --max-runs {eff_max_runs}{batch_budget_flag} "
+                f"--machine {eff_machine} --floor {eff_floor:g}{name_flag} --submit"
             ),
         ]
+        if chosen_job != "auto":
+            commands.extend(
+                [
+                    f"# Or run one specific job now:",
+                    (
+                        f"rtlab-donate {chosen_job} --machine {eff_machine} "
+                        f"--floor {eff_floor:g}{name_flag} --submit"
+                    ),
+                ]
+            )
         payload = {
             "kind": "donate_colab",
             "status": "draft_ready",
             "submitted": False,
             "requires_operator_review": True,
             "job": chosen_job,
+            "track": clean_track or "all",
+            "max_runs": eff_max_runs,
+            "budget_units": eff_budget if eff_budget > 0 else 0.5,
             "board_name": clean_name or "anonymous",
+            "portal_url": PORTAL_URL,
+            "donate_url": board_data["donate_url"],
+            "dropbox_url": DROPBOX_URL,
+            "submit_portal_url": SUBMIT_PORTAL_URL,
             "auto_donor_colab_url": AUTO_DONOR_COLAB_URL,
-            "job_colab_url": JOB_COLAB_URL_TMPL.format(job=urllib.parse.quote(chosen_job, safe="")),
+            "job_colab_url": (
+                JOB_COLAB_URL_TMPL.format(job=urllib.parse.quote(chosen_job, safe=""))
+                if chosen_job != "auto"
+                else AUTO_DONOR_COLAB_URL
+            ),
             "credit_estimate": board_data["credit_estimate"],
             "commands": commands,
             "safety_guards": board_data["safety_guards"],
@@ -1929,10 +2099,10 @@ def rtlab_prepare_contribution(
         }
         ce = board_data["credit_estimate"]
         summary = (
-            f"Prepared operator-reviewed Colab donation plan for `{chosen_job}` "
-            f"({ce['monthly_units']:g} units/mo, floor {ce['floor_units']:g}, {ce['machine']} -> "
+            f"Prepared operator-reviewed Colab donation plan for `{chosen_job}` (track={clean_track or 'all'}, "
+            f"{ce['monthly_units']:g} units/mo, floor {ce['floor_units']:g}, {ce['machine']} -> "
             f"~{ce['typical_runs_per_month']} typical / ~{ce['worst_case_runs_per_month']} worst-case runs/mo). "
-            "Not executed or submitted. "
+            f"1-click browser guide: {board_data['donate_url']} · Bulk dropbox: {DROPBOX_URL}. Not executed or submitted. "
             f"No material is claimed as found. {PUBLIC_BENEFIT_MISSION}"
         )
         return _result(summary, payload)
@@ -2049,14 +2219,21 @@ def rtlab_prepare_contribution(
         for name, val in (("material", mat_clean), ("question", q_clean), ("pass_fail_rule", rule_clean))
         if not val
     ]
-    title = f"Job proposal: {mat_clean or '<published material>'}"
+    track_label = clean_track or "superconductors"
+    tol_line = (
+        "agree_within = 0.01 (or 5 cm-1 for dynamically unstable soft modes)"
+        if track_label == "superconductors"
+        else "property recipe tolerances (total_energy_ry, pressure_kbar, band_gap_ev, magnetization_bohr)"
+    )
+    title = f"Job proposal [{track_label}]: {mat_clean or '<published material>'}"
     markdown = (
+        f"### Research track\n{track_label}\n\n"
         f"### Material and conditions\n{mat_clean or '<formula, space group, pressure>'}\n\n"
         f"### Published source (DOI or Alexandria ID)\n{ref_clean}\n\n"
         f"### Published CIF or structure source\n<paste published CIF/POSCAR link or lattice + Wyckoff coordinates>\n\n"
         f"### Concrete scientific question\n{q_clean or '<one specific falsifiable question>'}\n\n"
         f"### Pre-registered pass/fail rule\n{rule_clean or '<quantitative pass/fail threshold fixed before running>'}\n\n"
-        f"### Confirmation tolerance\nagree_within = 0.01 (or 5 cm-1 for dynamically unstable soft modes)\n\n"
+        f"### Confirmation tolerance\n{tol_line}\n\n"
         f"### Published-material confirmation\n"
         f"- [ ] This material and crystal structure are already published in a public paper or database.\n"
         f"- [ ] I understand that all issues, job files, and donated outputs on this board are public under CC BY 4.0.\n"
@@ -2066,6 +2243,7 @@ def rtlab_prepare_contribution(
         + urllib.parse.urlencode(
             {
                 "title": title,
+                "track": track_label,
                 "material": mat_clean,
                 "source": ref_clean,
                 "question": q_clean,
@@ -2078,6 +2256,7 @@ def rtlab_prepare_contribution(
         "status": "draft_ready" if not missing_fields else "draft_incomplete",
         "submitted": False,
         "requires_operator_review": True,
+        "track": track_label,
         "title": title,
         "issue_url": issue_url,
         "markdown": markdown,

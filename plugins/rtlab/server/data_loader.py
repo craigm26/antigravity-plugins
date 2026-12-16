@@ -32,10 +32,13 @@ from typing import Any
 from physics import CLAIM_REQUIRES, GATES_SPEC, PASSING_MEANS
 
 SITE_BASE_URL = "https://craigmerry.com/rtlab/data/"
+PORTAL_BASE_URL = "https://matterforhumanity.org"
+DROPBOX_BASE_URL = "https://submit.craigmerry.com"
+SUBMIT_PORTAL_URL = "https://submit.matterforhumanity.org"
 RUNS_BASE_URL = "https://raw.githubusercontent.com/craigm26/rtlab-runs/main/"
 DEFAULT_LOCAL_SITE_DATA = Path("/home/craigm26/projects/craigm26/personalsite-rtlab/public/rtlab/data")
 DEFAULT_LOCAL_RUNS_DIR = Path("/home/craigm26/projects/craigm26/rtlab-runs")
-USER_AGENT = "rtlab-antigravity-plugin/0.1.0"
+USER_AGENT = "rtlab-antigravity-plugin/0.2.0"
 
 _ELEMENT_RE = re.compile(r"[A-Z][a-z]?")
 _PRIVATE_MARKER_RE = re.compile(r"(?:^|[\\/])rtlab-private(?:[\\/]|$)", re.IGNORECASE)
@@ -281,6 +284,79 @@ FALLBACK_RUNS_TIMES: dict[str, Any] = {
     },
 }
 
+FALLBACK_TRACKS: dict[str, Any] = {
+    "schema": "rtlab.tracks.v1",
+    "default_track": "superconductors",
+    "note": (
+        "Public humanitarian and environmental materials research tracks runnable on the same "
+        "Quantum ESPRESSO 7.4 CPU verification pipeline (matterforhumanity.org). Published crystal "
+        "structures only; zero experimental measurements; any discovery goes toward development and "
+        "licensing dedicated to benefiting humanity through humanitarian and physical-world (environmental) funds."
+    ),
+    "tracks": [
+        {
+            "id": "superconductors",
+            "name": "Room-Temperature Superconductors",
+            "short_name": "Superconductors",
+            "status": "active",
+            "tagline": "Lossless clean power grids, helium-free medical MRIs, and compact fusion magnets.",
+            "why_humanity": "Carrying electricity with zero resistive heat loss at 293 K and 1 bar would shrink clean-energy transmission losses and helium-dependent MRI cryostats.",
+            "what_qe_computes": "Phonon spectra, electron-phonon coupling lambda, and harmonic dynamical stability (pw.x, ph.x, q2r.x, matdyn.x).",
+            "honest_caveat": "No room-temperature, ambient-pressure superconductor is claimed as found; harmonic DFPT omits anharmonicity and zero-point energy.",
+            "recipes": ["mgb2", "crystal"],
+            "key_observables": ["lambda", "omega_log", "lowest_cm1"],
+        },
+        {
+            "id": "batteries",
+            "name": "Abundant-Element Batteries",
+            "short_name": "Batteries",
+            "status": "accepting_proposals",
+            "tagline": "Cobalt-free sodium-ion cathodes and safer solid-state electrolytes for clean grid storage.",
+            "why_humanity": "Abundant-element (Na, Fe, Mn, P, Si) batteries cut cobalt supply-chain harm and lower grid-scale renewable storage costs.",
+            "what_qe_computes": "Spin-polarized SCF total energies, equilibrium lattice stress, band gap, and Fermi-level DOS (run_property.py: pw.x + dos.x).",
+            "honest_caveat": "Static 0 K DFT energies do not capture real cycling degradation, SEI chemistry, or ionic conductivity without molecular dynamics.",
+            "recipes": ["property"],
+            "key_observables": ["total_energy_ry", "band_gap_ev", "total_magnetization_bohr"],
+        },
+        {
+            "id": "climate-catalysts",
+            "name": "Green Hydrogen & Climate Catalysts",
+            "short_name": "Climate Catalysts",
+            "status": "accepting_proposals",
+            "tagline": "Earth-abundant catalysts for water splitting, green ammonia, and direct air carbon capture.",
+            "why_humanity": "Replacing scarce platinum and iridium catalysts with earth-abundant oxides, carbides, and nitrides unlocks affordable green hydrogen and fertilizer.",
+            "what_qe_computes": "Electronic density of states near E_F, d-band electronic structure, and spin-polarized bulk/slab energies (run_property.py).",
+            "honest_caveat": "Bulk/clean-slab DFT descriptors are screening guides only; real electrocatalysts depend on solvent, pH, overpotential, and surface reconstruction.",
+            "recipes": ["property"],
+            "key_observables": ["total_energy_ry", "dos_at_ef", "total_magnetization_bohr"],
+        },
+        {
+            "id": "clean-magnets",
+            "name": "Rare-Earth-Free Clean Energy Magnets",
+            "short_name": "Clean Magnets",
+            "status": "accepting_proposals",
+            "tagline": "High-magnetization iron/nitride magnets for wind turbines and electric motors without rare-earth mining.",
+            "why_humanity": "Rare-earth-free permanent magnets reduce destructive mining for neodymium and dysprosium while scaling offshore wind and clean transport.",
+            "what_qe_computes": "Spin-polarized magnetic moments (Bohr magnetons/cell), total energy, pressure, and electronic DOS (run_property.py, nspin=2).",
+            "honest_caveat": "Collinear scalar-relativistic DFT checks saturation magnetization and energy, not magnetocrystalline anisotropy (MAE) or coercivity.",
+            "recipes": ["property"],
+            "key_observables": ["total_magnetization_bohr", "absolute_magnetization_bohr", "total_energy_ry"],
+        },
+        {
+            "id": "clean-solar",
+            "name": "Lead-Free Solar & Low-Energy Semiconductors",
+            "short_name": "Clean Solar",
+            "status": "accepting_proposals",
+            "tagline": "Non-toxic, abundant photovoltaic absorbers and transparent conductors for ultra-low-cost solar power.",
+            "why_humanity": "Lead-free, earth-abundant solar absorbers aim to make durable tandem photovoltaics cheap and safe for global electrification.",
+            "what_qe_computes": "HOMO/LUMO band gaps, electronic DOS, and relaxed crystal stress (run_property.py: pw.x SCF + NSCF + dos.x).",
+            "honest_caveat": "PBE systematically underestimates semiconductor band gaps; QE PBE runs serve as fast reproducible baselines before hybrid/GW checks.",
+            "recipes": ["property"],
+            "key_observables": ["band_gap_ev", "dos_at_ef", "pressure_kbar"],
+        },
+    ],
+}
+
 FALLBACK_RUNS_BOARD: dict[str, Any] = {
     "schema": "rtlab.board.v1",
     "note": "Offline snapshot fallback. Live board: https://raw.githubusercontent.com/craigm26/rtlab-runs/main/board.json",
@@ -288,6 +364,7 @@ FALLBACK_RUNS_BOARD: dict[str, Any] = {
         "li2bh6-0gpa-q2": {
             "question": "Does Li2BH6 hold together at ordinary pressure? (Alexandria vs Sun et al. PRB 2026)",
             "material": "Li2BH6",
+            "track": "superconductors",
             "state": "needs a second run",
             "known_answer": False,
             "runs": [],
@@ -295,6 +372,7 @@ FALLBACK_RUNS_BOARD: dict[str, Any] = {
         "mgb2-grid-16": {
             "question": "Known answer. Does your run reproduce the lab's own MgB2 result?",
             "material": "MgB2",
+            "track": "superconductors",
             "state": "needs a second run",
             "known_answer": True,
             "runs": [],
@@ -302,6 +380,7 @@ FALLBACK_RUNS_BOARD: dict[str, Any] = {
         "mgb2-grid-24": {
             "question": "Does the coupling in MgB2 settle when the electron grid goes from 16 to 24?",
             "material": "MgB2",
+            "track": "superconductors",
             "state": "needs a second run",
             "known_answer": False,
             "runs": [],
@@ -309,6 +388,7 @@ FALLBACK_RUNS_BOARD: dict[str, Any] = {
         "mgb2-grid-32": {
             "question": "Does the coupling in MgB2 settle when the electron grid goes from 24 to 32?",
             "material": "MgB2",
+            "track": "superconductors",
             "state": "needs a second run",
             "known_answer": False,
             "runs": [],
@@ -316,6 +396,7 @@ FALLBACK_RUNS_BOARD: dict[str, Any] = {
         "mgb2-grid-40": {
             "question": "Does the coupling in MgB2 settle when the electron grid goes from 32 to 40?",
             "material": "MgB2",
+            "track": "superconductors",
             "state": "needs a second run",
             "known_answer": False,
             "runs": [],
@@ -323,6 +404,7 @@ FALLBACK_RUNS_BOARD: dict[str, Any] = {
         "mgb2-grid-48": {
             "question": "Does the coupling in MgB2 settle when the electron grid goes from 40 to 48?",
             "material": "MgB2",
+            "track": "superconductors",
             "state": "needs a second run",
             "known_answer": False,
             "runs": [],
@@ -620,6 +702,14 @@ class RTDataLoader:
 
     def load_runs_declared(self) -> tuple[dict[str, Any], str]:
         return self.load_site_json("runs-declared.json", fallback=FALLBACK_RUNS_DECLARED)
+
+    def load_tracks(self) -> tuple[dict[str, Any], str]:
+        return self.load_runs_json(
+            "tracks.json",
+            site_snapshot_relpath="tracks.json",
+            fallback=FALLBACK_TRACKS,
+            prefer_remote=False,
+        )
 
     def load_job_spec_raw(self, job_id: str) -> tuple[bytes, dict[str, Any], str]:
         """Return exact raw bytes and parsed dict of ``jobs/<job_id>.json`` for SHA-256 judging."""

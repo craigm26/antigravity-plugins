@@ -82,6 +82,8 @@ const GATE_PRESETS: Record<string, Record<string, number | "">> = {
 
 const AUTO_DONOR_COLAB_URL =
   "https://colab.research.google.com/github/craigm26/rtlab-runs/blob/main/notebooks/auto-donor.ipynb";
+const PORTAL_URL = "https://matterforhumanity.org";
+const DROPBOX_URL = "https://submit.craigmerry.com";
 
 const DEFAULT_MISSION =
   "Any discovery from this project will go toward development and licensing dedicated to benefiting humanity through humanitarian and physical-world (environmental) funds. Donors are not paid and the lab takes no payments.";
@@ -111,6 +113,7 @@ interface AppState {
   pbeHullLoading: boolean;
   // Runs state
   runsData: any | null;
+  selectedTrack: string;
   calcUnits: number;
   calcFloor: number;
   calcMachine: "cpu-highmem" | "cpu";
@@ -144,6 +147,7 @@ const state: AppState = {
   pbeHullResult: null,
   pbeHullLoading: false,
   runsData: null,
+  selectedTrack: "all",
   calcUnits: 20,
   calcFloor: 10,
   calcMachine: "cpu-highmem",
@@ -1360,6 +1364,7 @@ async function loadRunsBoard(pickRecommended = true): Promise<void> {
       monthly_units: state.calcUnits,
       machine: state.calcMachine,
       floor_units: state.calcFloor,
+      track: state.selectedTrack,
     });
     if (!data) return;
     state.runsData = data;
@@ -1411,6 +1416,41 @@ function renderRunsBoard(data: any): void {
   if (data?.note) $("runs-board-note").textContent = String(data.note);
   updateMissionBanners(undefined, data?.mission);
 
+  // Render 5-track humanitarian filter chips
+  const tracksArr: any[] = Array.isArray(data?.tracks) ? data.tracks : [];
+  const activeTrack = String(data?.selected_track || state.selectedTrack || "all");
+  state.selectedTrack = activeTrack;
+  const trackChipsEl = $("runs-track-chips");
+  if (trackChipsEl && tracksArr.length) {
+    const totalAll = tracksArr.reduce((acc, t) => acc + (Number(t?.job_count) || 0), 0);
+    const chipsHtml = [
+      `<button class="chip${activeTrack === "all" ? " active" : ""}" type="button" data-rtrack="all">All tracks (${totalAll})</button>`,
+      ...tracksArr.map((t) => {
+        const tid = String(t?.id || "");
+        const cnt = Number(t?.job_count) || 0;
+        const label = String(t?.short_name || t?.name || tid);
+        return `<button class="chip${activeTrack === tid ? " active" : ""}" type="button" data-rtrack="${esc(tid)}">${esc(label)} (${cnt})</button>`;
+      }),
+    ].join("");
+    trackChipsEl.innerHTML = chipsHtml;
+    trackChipsEl.querySelectorAll<HTMLButtonElement>("button[data-rtrack]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.selectedTrack = btn.dataset.rtrack || "all";
+        void loadRunsBoard(true);
+      });
+    });
+  }
+  const trackInfoEl = $("runs-track-info");
+  if (trackInfoEl) {
+    const selObj = tracksArr.find((t) => t?.id === activeTrack);
+    if (selObj) {
+      trackInfoEl.classList.remove("hidden");
+      trackInfoEl.innerHTML = `<strong>${esc(selObj.name)}:</strong> ${esc(selObj.tagline)}<br><span class="muted-xs">QE computes: ${esc(selObj.what_qe_computes)} · Caveat: ${esc(selObj.honest_caveat)}</span>`;
+    } else {
+      trackInfoEl.classList.add("hidden");
+    }
+  }
+
   const rec = data?.recommended_job;
   const recId = typeof rec === "string" ? rec : rec?.id ?? rec?.job ?? "";
   const recEl = $("runs-recommended");
@@ -1436,8 +1476,9 @@ function renderRunsBoard(data: any): void {
     ? [...jobsList].sort((a, b) => (a.id === recId ? -1 : b.id === recId ? 1 : 0))
     : jobsList;
   const listEl = $("runs-jobs-list");
-  listEl.innerHTML = jobsOrdered
-    .map(({ id, data: j }) => {
+  listEl.innerHTML = jobsOrdered.length
+    ? jobsOrdered
+        .map(({ id, data: j }) => {
       const isRec = id === recId;
       const stateStr = String(j?.state ?? "open");
       const isConf = stateStr.toLowerCase().startsWith("confirmed");
@@ -1500,11 +1541,19 @@ function renderRunsBoard(data: any): void {
         </article>
       `;
     })
-    .join("");
+    .join("")
+    : `<article class="job-card"><div class="job-top"><span class="job-id">No queued jobs in this track yet</span><span class="chip-tag chip-cobalt">Accepting proposals</span></div><p class="job-q">This humanitarian track uses Quantum ESPRESSO <code>run_property.py</code> (SCF + NSCF + DOS / magnetism / band-gap) and is open for published crystal proposals.</p><div class="action-row" style="margin-top:4px"><button class="btn btn-primary btn-sm cap-message propose-track-btn" type="button">Draft a Published Job Proposal</button><button class="btn btn-ghost btn-sm cap-openlink track-portal-btn" type="button" data-url="${esc(PORTAL_URL)}/tracks/${esc(activeTrack === "all" ? "" : `${activeTrack}/`)}">Open on matterforhumanity.org ↗</button></div></article>`;
 
-  listEl.querySelectorAll<HTMLButtonElement>(".job-colab-btn").forEach((btn) => {
+  listEl.querySelectorAll<HTMLButtonElement>(".job-colab-btn, .track-portal-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       if (btn.dataset.url) void openExternal(btn.dataset.url);
+    });
+  });
+  listEl.querySelectorAll<HTMLButtonElement>(".propose-track-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      void sendPromptToChat(
+        `Help me propose a pre-registered published crystal verification job for the "${state.selectedTrack}" track on Matter for Humanity / rtlab-runs via rtlab_prepare_contribution(kind="propose_job", track="${state.selectedTrack}", ...) using a peer-reviewed DOI or public Materials Project / Alexandria structure.`
+      );
     });
   });
 
@@ -1547,11 +1596,12 @@ function renderCalculator(data?: any): void {
   const recId = (typeof rec === "string" ? rec : rec?.id ?? rec?.job) || "mgb2-grid-16";
   const cmds = estMatchesInputs && data?.commands ? data.commands : null;
 
+  const trackFlag = state.selectedTrack && state.selectedTrack !== "all" ? ` --track ${state.selectedTrack}` : "";
   const installLine =
     cmds?.install || "pipx install git+https://github.com/craigm26/rtlab-runs.git";
   const colabCmd = cmds?.setup_monthly
-    ? `${installLine}\n${cmds.colab_signin || "pip install google-colab-cli && colab usage"}\n${cmds.setup_monthly}\n${cmds.install_timer || "rtlab-donate timer"}`
-    : `${installLine}\npip install google-colab-cli && colab usage\nrtlab-donate setup --monthly-units ${state.calcUnits} --floor ${state.calcFloor} --machine ${state.calcMachine}\nrtlab-donate timer`;
+    ? `${installLine}\n${cmds.colab_signin || "pip install google-colab-cli && colab usage"}\n${cmds.setup_monthly}\n${cmds.install_timer || "rtlab-donate timer"}\n# Or run a bounded bulk batch right now:\n${cmds.batch_colab || `rtlab-donate auto${trackFlag} --max-runs 4 --budget-units 0.5 --machine ${state.calcMachine} --floor ${state.calcFloor} --submit`}`
+    : `${installLine}\npip install google-colab-cli && colab usage\nrtlab-donate setup --monthly-units ${state.calcUnits} --floor ${state.calcFloor} --machine ${state.calcMachine}${trackFlag}\nrtlab-donate timer\n# Or run a bounded bulk batch right now:\nrtlab-donate auto${trackFlag} --max-runs 4 --budget-units 0.5 --machine ${state.calcMachine} --floor ${state.calcFloor} --submit`;
 
   const dockerCmd = cmds?.docker_auto
     ? `${cmds.local_linux || `rtlab-donate ${recId} --local --submit`}\n# or directly with Docker:\n${cmds.docker_auto}`
@@ -2093,11 +2143,19 @@ function bindEvents(): void {
   $("btn-pick-job").addEventListener("click", () => {
     void loadRunsBoard(true).then(() => showToast("Selected anti-stampede recommended job."));
   });
+  $("btn-open-portal")?.addEventListener("click", () => {
+    const url = state.runsData?.portal_url || PORTAL_URL;
+    void openExternal(url);
+  });
   $("btn-open-colab").addEventListener("click", () => {
     const url =
       state.runsData?.auto_donor_colab_url ||
       state.runsData?.auto_donor_url ||
       AUTO_DONOR_COLAB_URL;
+    void openExternal(url);
+  });
+  $("btn-open-dropbox")?.addEventListener("click", () => {
+    const url = state.runsData?.dropbox_url || DROPBOX_URL;
     void openExternal(url);
   });
   $("calc-units").addEventListener("input", (e) => {
@@ -2124,7 +2182,8 @@ function bindEvents(): void {
     });
   });
   $("btn-runs-agent").addEventListener("click", () => {
-    const prompt = `Help me either (1) safely configure RT Lab compute donation via rtlab_prepare_contribution (monthly_units=${state.calcUnits}, floor_units=${state.calcFloor}, machine=${state.calcMachine}, with fail-closed spending guards and my explicit approval before running anything) OR (2) propose a new pre-registered Quantum ESPRESSO verification job for the RT Lab board.`;
+    const trackClause = state.selectedTrack && state.selectedTrack !== "all" ? `, track="${state.selectedTrack}"` : "";
+    const prompt = `Help me either (1) safely configure Matter for Humanity / RT Lab compute donation via rtlab_prepare_contribution (monthly_units=${state.calcUnits}, floor_units=${state.calcFloor}, machine=${state.calcMachine}${trackClause}, with fail-closed spending guards and my explicit approval before running anything) OR (2) propose a new pre-registered Quantum ESPRESSO verification job for the public board.`;
     void sendPromptToChat(prompt);
   });
 

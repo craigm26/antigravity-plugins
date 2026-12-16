@@ -53,8 +53,9 @@ class TestNoScipyAndManifest(unittest.TestCase):
         manifest = json.loads((PLUGIN_ROOT / "plugin.json").read_text(encoding="utf-8"))
         self.assertTrue(set(manifest.keys()).issubset(allowed))
         self.assertEqual(manifest["name"], "rtlab")
-        self.assertEqual(manifest["displayName"], "RT Lab · Superconductivity")
-        self.assertEqual(manifest["version"], "0.1.0")
+        self.assertEqual(manifest["displayName"], "RT Lab · Matter for Humanity")
+        self.assertEqual(manifest["version"], "0.2.0")
+        self.assertEqual(manifest["homepage"], "https://matterforhumanity.org")
         self.assertEqual(manifest["logo"], "assets/logo.svg")
         self.assertEqual(len(manifest["suggestedPrompts"]), 3)
         logo_path = PLUGIN_ROOT / manifest["logo"]
@@ -270,7 +271,21 @@ class TestAtlasAndBoardAndJudge(unittest.TestCase):
         self.assertGreater(sc["credit_estimate"]["typical_runs_per_month"], 0)
         self.assertIsNotNone(sc["recommended_job"])
         self.assertIn("auto-donor.ipynb", sc["auto_donor_colab_url"])
+        self.assertEqual(sc["portal_url"], "https://matterforhumanity.org")
+        self.assertEqual(sc["dropbox_url"], "https://submit.craigmerry.com")
+        self.assertEqual(sc["submit_portal_url"], "https://submit.matterforhumanity.org")
+        self.assertEqual([t["id"] for t in sc["tracks"]], [
+            "superconductors", "batteries", "climate-catalysts", "clean-magnets", "clean-solar"
+        ])
         self.assertGreaterEqual(len(sc["warnings"]), 2)
+
+        # Filtering by a track accepting proposals returns 0 jobs and appends --track to CLI commands
+        sc_bat = server.rtlab_runs_board(track="batteries", monthly_units=25.0).structuredContent
+        self.assertEqual(sc_bat["selected_track"], "batteries")
+        self.assertEqual(sc_bat["summary"]["total_jobs"], 0)
+        self.assertIn("--track batteries", sc_bat["commands"]["setup_monthly"])
+        self.assertIn("--track batteries", sc_bat["commands"]["batch_colab"])
+        self.assertIn("track=batteries", sc_bat["donate_url"])
 
     def test_judge_bundle_real_unstable_and_forged(self) -> None:
         real_tgz = RUNS_DIR / "tests" / "real.tgz"
@@ -348,14 +363,34 @@ class TestHullAndContributionsAndOffline(unittest.TestCase):
             self.assertEqual(sc_off["results"][0]["status"], "offline_error")
 
     def test_prepare_contribution_drafts_and_refusals(self) -> None:
-        # Colab donation draft
+        # Colab donation draft (with track and bulk batch options)
         c_colab = server.rtlab_prepare_contribution(
-            kind="donate_colab", monthly_units=30, floor_units=15, machine="cpu-highmem", board_name="Ada"
+            kind="donate_colab",
+            monthly_units=30,
+            floor_units=15,
+            machine="cpu-highmem",
+            track="superconductors",
+            max_runs=4,
+            budget_units=0.75,
+            board_name="Ada",
         ).structuredContent
         self.assertEqual(c_colab["status"], "draft_ready")
         self.assertFalse(c_colab["submitted"])
         self.assertTrue(c_colab["requires_operator_review"])
-        self.assertTrue(any("--monthly-units 30" in cmd for cmd in c_colab["commands"]))
+        self.assertEqual(c_colab["portal_url"], "https://matterforhumanity.org")
+        self.assertEqual(c_colab["dropbox_url"], "https://submit.craigmerry.com")
+        self.assertTrue(any("--monthly-units 30" in cmd and "--track superconductors" in cmd for cmd in c_colab["commands"]))
+        self.assertTrue(any("--max-runs 4" in cmd and "--budget-units 0.75" in cmd for cmd in c_colab["commands"]))
+
+        # Partner Lab HPC donation draft
+        c_hpc = server.rtlab_prepare_contribution(
+            kind="donate_hpc", track="batteries", board_name="StateU-HPC"
+        ).structuredContent
+        self.assertEqual(c_hpc["status"], "draft_ready")
+        self.assertFalse(c_hpc["submitted"])
+        self.assertEqual(c_hpc["partners_url"], "https://matterforhumanity.org/partners/")
+        self.assertTrue(any("batch_runner.py" in cmd and "--track batteries" in cmd for cmd in c_hpc["commands"]))
+        self.assertIn("Two-Independent-Institutions", c_hpc["confirmation_rule"])
 
         # Local donation draft
         c_loc = server.rtlab_prepare_contribution(kind="donate_local", job="mgb2-grid-16").structuredContent
@@ -374,17 +409,20 @@ class TestHullAndContributionsAndOffline(unittest.TestCase):
         self.assertTrue(any(m["id"] == "2026-09-23-srnh4b6c6" for m in c_crit["already_corrected_matches"]))
         self.assertIn("template=critique.yml", c_crit["issue_url"])
 
-        # Propose job: published material succeeds
+        # Propose job: published material succeeds (including non-superconductor track)
         c_prop = server.rtlab_prepare_contribution(
             kind="propose_job",
-            material="LaBH8 (Fm-3m) at 50 GPa",
-            doi_or_id="10.1103/PhysRevLett.127.067001",
-            question="Does LaBH8 stay dynamically stable at 50 GPa on a 4x4x4 q-grid?",
-            pass_fail_rule="Softest phonon mode >= -20 cm-1 at all computed q-points.",
+            track="batteries",
+            material="Na3V2(PO4)3 (R-3c) at 1 bar",
+            doi_or_id="10.1021/cm5019184",
+            question="Does Na3V2(PO4)3 converge in SCF energy and band gap on a 6x6x6 k-mesh?",
+            pass_fail_rule="Total energy agrees within 1 mRy/atom and band gap within 0.05 eV.",
         ).structuredContent
         self.assertEqual(c_prop["status"], "draft_ready")
+        self.assertEqual(c_prop["track"], "batteries")
         self.assertFalse(c_prop["submitted"])
         self.assertIn("template=propose-job.yml", c_prop["issue_url"])
+        self.assertIn("track=batteries", c_prop["issue_url"])
 
         # Propose job: refuses unpublished / missing DOI / private markers
         c_ref1 = server.rtlab_prepare_contribution(

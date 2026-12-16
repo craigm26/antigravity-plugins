@@ -28,7 +28,7 @@ curl -fsSL https://raw.githubusercontent.com/craigm26/antigravity-plugins/main/i
 
 | Plugin | Category | Interactive MCP App | Highlights |
 | :--- | :--- | :--- | :--- |
-| **[`rtlab`](./plugins/rtlab)** | Science | **RT Lab Workbench** (`aux_pane`, `global`) | Pure-NumPy Eliashberg solver, 27,187-spectrum Alexandria Atlas explorer, live PBE hull checks, 6 kill gates, local `.tgz` bundle judge, adversarial `rtlab-skeptic` subagent, Science-plugin composition workflows; no material is claimed as found — any discovery goes toward development & licensing benefiting humanity through humanitarian and physical-world (environmental) funds |
+| **[`rtlab`](./plugins/rtlab)** | Science | **RT Lab Workbench** (`aux_pane`, `global`) | **[Matter for Humanity](https://matterforhumanity.org)** & RT Lab workbench: pure-NumPy Eliashberg solver, 27,187-spectrum Alexandria Atlas, live PBE hull checks, 6 kill gates, 5 humanitarian materials tracks, bulk Colab/Docker/HPC compute donation + R2 upload dropbox, local `.tgz` bundle judge, adversarial `rtlab-skeptic` subagent; no material is claimed as found — any discovery goes toward development & licensing benefiting humanity through humanitarian and physical-world (environmental) funds |
 | **[`robot-md`](./plugins/robot-md)** | Robotics & Physical AI | **Robot-MD Console** (`aux_pane`, `global`) | Live SO-ARM101 Feetech STS3215 telemetry, `ROBOT.md` 403 bounds verification, `robot_doctor` fault isolation, latching `fleet_estop` |
 | **[`graftfork`](./plugins/graftfork)** | Developer Tools | **GraftFork Inspector** (`aux_pane`, `global`) | Local git fork divergence inspector, `0 wrong moves` test-gate rules, quick links to `graftfork.com` & Claude Connector Directory |
 

@@ -37,11 +37,11 @@ Turn a newly published paper into a rigorously vetted, pre-registered public cal
    - Evaluate any reported DOS, stress, lowest phonon frequency, $\lambda$, and $\omega_{\log}$ with `rtlab_check_gates`.
 4. **Adversarial Review (`rtlab-skeptic`):**
    - Invoke the read-only **`rtlab-skeptic`** subagent with the literature summary, PBE hull result, Eliashberg output, and gate results.
-   - Require explicit answers on Gao et al. 2025 base rates, smearing/mesh convergence, harmonic vs anharmonic/ZPE caveats, and Colab CPU feasibility ($\lesssim 60\text{ min}$).
+   - Require explicit answers on Gao et al. 2025 base rates, smearing/mesh convergence, harmonic vs anharmonic/ZPE caveats (see `craigm26/rtlab-runs/blob/main/notes/techniques-roadmap.md` for EPW, SSCHA, SCDFT, kinetic metastability, and unconventional mechanisms), and Colab CPU feasibility ($\lesssim 60\text{ min}$).
 5. **Pre-Registered Proposal Draft (Operator-Approved Only):**
-   - Only if the material is **already published** and survives skepticism with a sharp falsifiable question (e.g., harmonic stability at 0 GPa like `li2bh6-0gpa-q2`, or $k$-mesh convergence like `mgb2-grid-*`), call:
-     `rtlab_prepare_contribution(kind="propose_job", material=..., doi_or_id=..., question=..., pass_fail_rule=...)`
-   - Show the complete pre-registered proposal (question, fixed pass/fail bar, confirmation tolerance `0.002` / `0.01` / `5.0 cm⁻¹`, and published CIF reference) to the operator for approval. **Never file unattended. Never include unpublished or private candidates.**
+   - Only if the material is **already published** and survives skepticism with a sharp falsifiable question (e.g., harmonic stability at 0 GPa like `li2bh6-0gpa-q2`, $k$-mesh convergence like `mgb2-grid-*`, or a general `property` SCF+NSCF+DOS/magnetism/band-gap check across `batteries`, `climate-catalysts`, `clean-magnets`, or `clean-solar`), call:
+     `rtlab_prepare_contribution(kind="propose_job", track=..., material=..., doi_or_id=..., question=..., pass_fail_rule=...)`
+   - Show the complete pre-registered proposal (track, question, fixed pass/fail bar, confirmation tolerance `0.002` / `0.01` / `5.0 cm⁻¹` or `property` tolerances, and published CIF reference) to the operator for approval. **Never file unattended. Never include unpublished or private candidates.**
 
 ---
 

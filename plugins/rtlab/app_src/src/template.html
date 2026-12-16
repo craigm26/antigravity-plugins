@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>RT Lab · Superconductivity Workbench</title>
+  <title>RT Lab · Matter for Humanity Workbench</title>
   <style>/*__INLINE_CSS__*/</style>
 </head>
 <body>
@@ -22,11 +22,12 @@
             <circle cx="16.3" cy="16.3" r="1.4" fill="#ffffff" opacity="0.55"/>
           </svg>
           <div class="brand-text">
-            <h1 class="brand-title">RT Lab <span class="brand-sub">Workbench</span></h1>
-            <div class="brand-meta" id="hdr-meta">Isotropic Eliashberg · 27,187 Alexandria Spectra</div>
+            <h1 class="brand-title">RT Lab <span class="brand-sub">· Matter for Humanity</span></h1>
+            <div class="brand-meta" id="hdr-meta">Isotropic Eliashberg · 5 Humanitarian Tracks · 27,187 Spectra</div>
           </div>
         </div>
         <div class="hdr-badges">
+          <button id="btn-open-portal" class="btn btn-ghost btn-sm cap-openlink" type="button" title="Open matterforhumanity.org">matterforhumanity.org ↗</button>
           <span id="meissner-badge" class="badge badge-neutral" title="Status at 293 K ambient pressure">
             <span class="dot"></span>
             <span id="meissner-label">Normal @ 293 K</span>
@@ -297,9 +298,13 @@
                 <strong>Public-benefit mission:</strong> No room-temperature superconductor is claimed as found. <span id="runs-mission-text">Any discovery from this project will go toward development and licensing dedicated to benefiting humanity through <strong>humanitarian</strong> and <strong>physical-world (environmental)</strong> funds. Donors are not paid and the lab takes no payments.</span>
               </div>
 
+              <div id="runs-track-chips" class="preset-chips" role="group" aria-label="Filter by humanitarian materials research track" style="margin-top:8px"></div>
+              <div id="runs-track-info" class="rec-banner hidden"></div>
+
               <div class="action-row">
                 <button id="btn-pick-job" class="btn btn-primary" type="button">Pick a job for me</button>
                 <button id="btn-open-colab" class="btn btn-secondary" type="button">Open Auto-Donor in Colab ↗</button>
+                <button id="btn-open-dropbox" class="btn btn-secondary cap-openlink" type="button">Upload .tgz Dropbox ↗</button>
               </div>
 
               <div id="runs-recommended" class="rec-banner hidden"></div>
