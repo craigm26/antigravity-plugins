@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- body -->
+  <ellipse cx="62" cy="80" rx="36" ry="26" fill="#FFC928" stroke="#1F2937" stroke-width="4"/>
+  <!-- wing -->
+  <path d="M46 78 q16 -10 30 4 q-14 12 -30 -4z" fill="#F2A900" stroke="#1F2937" stroke-width="3" stroke-linejoin="round"/>
+  <!-- head -->
+  <circle cx="84" cy="44" r="20" fill="#FFC928" stroke="#1F2937" stroke-width="4"/>
+  <!-- beak -->
+  <path d="M100 42 l18 4 l-18 6z" fill="#FF7A1A" stroke="#1F2937" stroke-width="3" stroke-linejoin="round"/>
+  <!-- eye -->
+  <circle cx="88" cy="38" r="4" fill="#1F2937"/>
+  <!-- servo joints -->
+  <circle cx="70" cy="62" r="4" fill="#3B82F6" stroke="#1F2937" stroke-width="2"/>
+  <circle cx="50" cy="104" r="4" fill="#3B82F6" stroke="#1F2937" stroke-width="2"/>
+  <circle cx="74" cy="104" r="4" fill="#3B82F6" stroke="#1F2937" stroke-width="2"/>
+  <!-- legs -->
+  <path d="M50 108 v8 h-8 M74 108 v8 h8" fill="none" stroke="#FF7A1A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

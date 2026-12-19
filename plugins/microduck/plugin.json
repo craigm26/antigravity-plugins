@@ -1,0 +1,18 @@
+{
+  "name": "microduck",
+  "displayName": "Microduck Bring-Up",
+  "version": "0.1.1",
+  "logo": "assets/logo.svg",
+  "description": "Bring up and first-drive a Pollen Robotics Microduck (15x XL330 RL biped) with the SO-101 bring-up stages: reach it over duckctl, ssh or the robotd socket, check the bus, battery, temperatures and joint offsets without moving it, and run a stand-up, nod and beak smoke test on hardware or duck-sim. Companion to Google's robotics-planning-and-control plugin.",
+  "author": {
+    "name": "Craig Merry",
+    "url": "https://craigmerry.com"
+  },
+  "homepage": "https://craigmerry.com/work/microduck-bringup-plugin/",
+  "suggestedPrompts": [
+    "Bring up my Microduck over Bluetooth and tell me if it's ready to stand",
+    "Run the Microduck bring-up against duck-sim and do the hello-duck smoke test",
+    "Start a live REPL on my Microduck's head and make it look around and quack"
+  ],
+  "repository": "https://github.com/craigm26/antigravity-plugins"
+}
