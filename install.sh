@@ -13,7 +13,7 @@ while [[ $# -gt 0 ]]; do
     --python) PYTHON_BIN="${2:?missing python path}"; shift 2 ;;
     -h|--help)
       echo "Usage: install.sh [--plugin <name|all>] [--python </path/to/python3>]"
-      echo "Available plugins: graft-robotics, robot-md, graftfork, rtlab"
+      echo "Available plugins: graft-robotics, robot-md, graftfork, rtlab, microduck"
       echo "Requirements: Python 3.10+ with 'mcp' (and 'numpy' for rtlab: pip install mcp numpy)"
       exit 0
       ;;
@@ -44,19 +44,20 @@ TARGET="${HOME}/.gemini/config/plugins"
 mkdir -p "$TARGET"
 
 if [[ "$PLUGIN" == "all" ]]; then
-  LIST=(graft-robotics robot-md graftfork rtlab)
+  LIST=(graft-robotics robot-md graftfork rtlab microduck)
 else
   LIST=("$PLUGIN")
 fi
 
 for name in "${LIST[@]}"; do
   if [[ ! -d "$SRC_ROOT/plugins/$name" ]]; then
-    echo "Unknown plugin: $name (available: graft-robotics, robot-md, graftfork, rtlab)" >&2
+    echo "Unknown plugin: $name (available: graft-robotics, robot-md, graftfork, rtlab, microduck)" >&2
     exit 1
   fi
   rm -rf "$TARGET/$name"
   cp -r "$SRC_ROOT/plugins/$name" "$TARGET/$name"
   rm -rf "$TARGET/$name/app_src/node_modules" "$TARGET/$name/server/__pycache__"
+  find "$TARGET/$name" -name __pycache__ -type d -prune -exec rm -rf {} + 2>/dev/null || true
   if [[ -f "$TARGET/$name/mcp_config.json" ]]; then
     sed -i "s|\"command\": \"python3\"|\"command\": \"${PYTHON_BIN}\"|g" "$TARGET/$name/mcp_config.json"
   fi
@@ -70,4 +71,5 @@ done
 
 echo ""
 echo "Done! Antigravity discovers plugins in ~/.gemini/config/plugins/ automatically."
+echo "Microduck Bring-Up is a skill: just ask \"bring up my Microduck\"."
 echo "Open RT Lab Workbench, Graft Robotics Workbench, Robot-MD Console, or GraftFork Inspector from the side pane '+' menu or sidebar."

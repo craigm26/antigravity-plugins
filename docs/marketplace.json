@@ -120,6 +120,32 @@
         "Search recent ambient-pressure hydride superconductivity or cobalt-free battery papers with Scientific Literature, cross-check Alexandria PBE convex hull distances, and stress-test the best candidate with rtlab-skeptic",
         "Check the Matter for Humanity / rtlab-runs board across all 5 humanitarian tracks, estimate how many runs my spare monthly Colab credits cover, and prepare a safe quota-guarded batch donation or HPC command"
       ]
+    },
+    {
+      "name": "microduck",
+      "displayName": "Microduck Bring-Up",
+      "version": "0.1.1",
+      "category": "Robotics & Physical AI",
+      "description": "Bring up and first-drive a Pollen Robotics Microduck (15x XL330 RL biped) with the same stages as Google's SO-101 bring-up: reach it over duckctl, ssh or the robotd socket, check the bus, battery, temperatures and joint offsets without moving it, and run a stand-up, nod and beak smoke test on hardware or duck-sim. Never opens the servo bus; robotd owns it. Companion to Google's robotics-planning-and-control plugin. Not yet tested on a physical Microduck.",
+      "source": "./plugins/microduck",
+      "logo": "plugins/microduck/assets/logo.svg",
+      "homepage": "https://craigmerry.com/work/microduck-bringup-plugin/",
+      "capabilities": [
+        "skills",
+        "rules"
+      ],
+      "tools": [
+        "bringup_check.py",
+        "hello_duck.py",
+        "duck_rpc.py",
+        "microduck_repl_adapter.py",
+        "fake_robotd.py"
+      ],
+      "suggestedPrompts": [
+        "Bring up my Microduck over Bluetooth and tell me if it's ready to stand",
+        "Run the Microduck bring-up against duck-sim and do the hello-duck smoke test",
+        "Start a live REPL on my Microduck's head and make it look around and quack"
+      ]
     }
   ]
 }
